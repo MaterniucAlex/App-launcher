@@ -13,40 +13,43 @@ fn get_apps() -> Vec<Application> {
     let paths = [
         "/home/Alex/.local/share/applications/",
         "/usr/share/applications/",
+        "/usr/local/share/applications/",
     ];
     for path in paths {
         if let Ok(files) = fs::read_dir(path) {
             for file in files.flatten() {
                 let file_name = file.file_name().into_string().unwrap_or("".to_string());
-                if file_name.ends_with(".desktop") {
-                    let mut app: Application = Application {
-                        name: "".to_string(),
-                        exec: "".to_string(),
-                        args: "".to_string(),
-                    };
-                    let content =
-                        fs::read_to_string(path.to_owned() + &file_name).unwrap_or("".to_string());
-                    for line in content.lines() {
-                        if line.starts_with("Name") {
-                            app.name = line
-                                [line.find('=').unwrap_or(line.len() - 1) + 1..line.len()]
-                                .to_string();
-                        }
-                        if line.starts_with("Exec") {
-                            let exec_start = line.find('=').unwrap_or(line.len() - 1) + 1;
-                            let arg_start = line.get(exec_start..).expect("").find(' ').unwrap_or(line.len()-exec_start)+exec_start;
-                            app.exec = line
-                                [exec_start..arg_start]
-                                .to_string();
-                            app.args = line[arg_start..line.len()].trim().to_string();
-                        }
-                    }
-                    apps.push(app);
+                if !file_name.ends_with(".desktop") {
+                    continue;
                 }
+                let mut app: Application = Application {
+                    name: "".to_string(),
+                    exec: "".to_string(),
+                    args: "".to_string(),
+                };
+                let content =
+                    fs::read_to_string(path.to_owned() + &file_name).unwrap_or("".to_string());
+                for line in content.lines() {
+                    if line.starts_with("Name") {
+                        app.name = line[line.find('=').unwrap_or(line.len() - 1) + 1..line.len()]
+                            .to_string();
+                    }
+                    if line.starts_with("Exec") {
+                        let exec_start = line.find('=').unwrap_or(line.len() - 1) + 1;
+                        let arg_start = line
+                            .get(exec_start..)
+                            .expect("")
+                            .find(' ')
+                            .unwrap_or(line.len() - exec_start)
+                            + exec_start;
+                        app.exec = line[exec_start..arg_start].to_string();
+                        app.args = line[arg_start..line.len()].trim().to_string();
+                    }
+                }
+                apps.push(app);
             }
         }
     }
-
     apps
 }
 
